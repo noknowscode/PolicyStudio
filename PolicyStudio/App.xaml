@@ -22,6 +22,36 @@
         <ResourceDictionary Source="ms-appx:///Styles/CanvasColors.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
+      <!-- Bind the WinUI system accent (used by the segmented picker's selection
+           indicator) to the app's indigo accent so the selected segment reads as
+           accent, not the OS accent color. Single-accent app: one indigo everywhere. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <Color x:Key="SystemAccentColor">#4B5BD6</Color>
+          <Color x:Key="SystemAccentColorLight1">#5E6CDD</Color>
+          <Color x:Key="SystemAccentColorLight2">#7280E4</Color>
+          <Color x:Key="SystemAccentColorLight3">#8794EB</Color>
+          <Color x:Key="SystemAccentColorDark1">#3E4CC0</Color>
+          <Color x:Key="SystemAccentColorDark2">#3340A6</Color>
+          <Color x:Key="SystemAccentColorDark3">#28348C</Color>
+          <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#4B5BD6" />
+          <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#5A69DC" />
+          <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#6977E0" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="SystemAccentColor">#6E7CF0</Color>
+          <Color x:Key="SystemAccentColorLight1">#828EF3</Color>
+          <Color x:Key="SystemAccentColorLight2">#96A0F5</Color>
+          <Color x:Key="SystemAccentColorLight3">#AAB2F7</Color>
+          <Color x:Key="SystemAccentColorDark1">#5C6ADE</Color>
+          <Color x:Key="SystemAccentColorDark2">#4B5BD6</Color>
+          <Color x:Key="SystemAccentColorDark3">#3E4CC0</Color>
+          <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#6E7CF0" />
+          <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#808DF3" />
+          <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#919CF5" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
       <!-- "Precision Instrument" type scale (Segoe UI Variable — native).
            Strong weight + tracking hierarchy IS the identity. -->
 

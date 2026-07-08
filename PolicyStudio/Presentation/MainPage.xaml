@@ -209,18 +209,14 @@
           </mvux:FeedView.ValueTemplate>
           <mvux:FeedView.NoneTemplate>
             <DataTemplate>
-              <StackPanel HorizontalAlignment="Center"
-                          VerticalAlignment="Center"
+              <!-- Quiet, left-aligned teaching state — no centered hero glyph. -->
+              <StackPanel VerticalAlignment="Top"
                           Spacing="8">
-                <TextBlock Text="&#x25CE;"
-                           HorizontalAlignment="Center"
-                           Style="{StaticResource TitleLarge}"
-                           Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-                <TextBlock Text="Run a test case to see the evaluation trail."
-                           Style="{StaticResource BodyMedium}"
-                           Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                           TextWrapping="Wrap"
-                           TextAlignment="Center" />
+                <TextBlock Text="NO RUN YET"
+                           Style="{StaticResource SectionMicroLabel}" />
+                <TextBlock Text="Pick a claim and press Run. Each rule is traced as it evaluates — every step lands here with its result and timestamp."
+                           Style="{StaticResource StatusCaption}"
+                           TextWrapping="Wrap" />
               </StackPanel>
             </DataTemplate>
           </mvux:FeedView.NoneTemplate>
