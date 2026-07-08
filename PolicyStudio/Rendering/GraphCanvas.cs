@@ -25,6 +25,7 @@ public sealed partial class GraphCanvas : SKCanvasElement
 
     private readonly GraphRenderer _renderer = new();
 
+    private RunAnimator? _run;
     private bool _framed;
     private bool _isPanning;
     private Point _lastPointer;
@@ -57,6 +58,34 @@ public sealed partial class GraphCanvas : SKCanvasElement
 
     public RuleGraph? Graph => _renderer.Graph;
 
+    /// <summary>
+    /// The run animator, created lazily on the UI thread. It doubles as the evaluator's
+    /// <see cref="StepPacer"/> — the model reads <see cref="RunAnimator.Pace"/> from here.
+    /// </summary>
+    public RunAnimator EnsureAnimator()
+    {
+        if (_run is null)
+        {
+            _run = new RunAnimator(DispatcherQueue, Invalidate);
+            _run.Attach(_renderer);
+            _run.SetReducedMotion(!AnimationsEnabled());
+        }
+
+        return _run;
+    }
+
+    private static bool AnimationsEnabled()
+    {
+        try
+        {
+            return new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
     public void SetGraph(RuleGraph graph)
     {
         _renderer.SetGraph(graph);
@@ -84,8 +113,11 @@ public sealed partial class GraphCanvas : SKCanvasElement
             _framed = true;
         }
 
-        _renderer.Render(canvas, _viewport, Camera);
+        _renderer.Render(canvas, _viewport, Camera, _run);
     }
+
+    /// <summary>Clear run visuals (called on case switch / run start).</summary>
+    public void ResetRun() => _run?.Reset();
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {

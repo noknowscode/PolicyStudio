@@ -49,7 +49,7 @@ public sealed class GraphRenderer : IDisposable
         RebuildEdgeGeometry(graph, Layout);
     }
 
-    public void Render(SKCanvas canvas, SKSize viewport, Camera camera)
+    public void Render(SKCanvas canvas, SKSize viewport, Camera camera, RunAnimator? run = null)
     {
         canvas.Clear(Theme.Palette.Background);
 
@@ -65,8 +65,9 @@ public sealed class GraphRenderer : IDisposable
 
         foreach (var geo in _edges)
         {
-            canvas.DrawPath(geo.Path, Theme.EdgePaint);
-            DrawArrow(canvas, geo, Theme.ArrowPaint);
+            var active = run is not null && run.State.IsEdgeActive(geo.Edge.From, geo.Edge.To);
+            canvas.DrawPath(geo.Path, active ? Theme.EdgeActivePaint : Theme.EdgePaint);
+            DrawArrow(canvas, geo, active ? Theme.EdgeActivePaint : Theme.ArrowPaint);
             if (geo.Label is not null)
             {
                 canvas.DrawText(geo.Label, geo.LabelPos.X, geo.LabelPos.Y, SKTextAlign.Center, Theme.EdgeFont, Theme.MutedTextPaint);
@@ -77,11 +78,65 @@ public sealed class GraphRenderer : IDisposable
         {
             if (Layout.Centers.TryGetValue(node.Id, out var center))
             {
-                DrawNode(canvas, node, center);
+                DrawNode(canvas, node, center, run);
             }
         }
 
+        if (run is not null)
+        {
+            DrawRunOverlay(canvas, run);
+        }
+
         canvas.Restore();
+    }
+
+    private void DrawRunOverlay(SKCanvas canvas, RunAnimator run)
+    {
+        if (run.ShowSpinner)
+        {
+            // Arc spinner at the target node's top-right corner, 4.2 rad span.
+            const float radius = 12f;
+            var center = new SKPoint(run.SpinnerCenter.X + GraphGeometry.ConditionWidth / 2f - 6f, run.SpinnerCenter.Y - GraphGeometry.ConditionHeight / 2f + 6f);
+            _scratchPath.Reset();
+            var rect = new SKRect(center.X - radius, center.Y - radius, center.X + radius, center.Y + radius);
+            _scratchPath.AddArc(rect, run.SpinnerSweepStartDeg, 4.2f * 180f / MathF.PI);
+            canvas.DrawPath(_scratchPath, Theme.SpinnerPaint);
+        }
+
+        if (run.BadgeNode is { } badgeId && Layout!.Centers.TryGetValue(badgeId, out var badgeCenter) && run.BadgeScale > 0.001f)
+        {
+            DrawBadge(canvas, badgeCenter, run.BadgeStatus, run.BadgeScale);
+        }
+
+        if (run.HasToken)
+        {
+            canvas.DrawCircle(run.TokenWorld, 7f * 1.35f, Theme.TokenHaloPaint);
+            canvas.DrawCircle(run.TokenWorld, 7f, Theme.TokenPaint);
+        }
+    }
+
+    private void DrawBadge(SKCanvas canvas, SKPoint nodeCenter, NodeRunStatus status, float scale)
+    {
+        var badgeCenter = new SKPoint(nodeCenter.X + 60f, nodeCenter.Y - 26f);
+        var radius = 9f * scale;
+        var paint = status switch
+        {
+            NodeRunStatus.Pass => Theme.PassPaint,
+            NodeRunStatus.Fail => Theme.FailPaint,
+            NodeRunStatus.Error => Theme.ReviewPaint,
+            _ => Theme.AccentTextPaint,
+        };
+        canvas.DrawCircle(badgeCenter, radius, paint);
+
+        var glyph = status switch
+        {
+            NodeRunStatus.Pass => "✓",
+            NodeRunStatus.Fail => "✕",
+            NodeRunStatus.Error => "!",
+            _ => "•",
+        };
+        var metrics = Theme.BadgeFont.Metrics;
+        canvas.DrawText(glyph, badgeCenter.X, badgeCenter.Y - (metrics.Ascent + metrics.Descent) / 2f, SKTextAlign.Center, Theme.BadgeFont, Theme.BadgeTextPaint);
     }
 
     public void Dispose()
@@ -181,15 +236,25 @@ public sealed class GraphRenderer : IDisposable
         canvas.DrawPath(_scratchPath, paint);
     }
 
-    private void DrawNode(SKCanvas canvas, RuleNode node, SKPoint center)
+    private void DrawNode(SKCanvas canvas, RuleNode node, SKPoint rawCenter, RunAnimator? run)
     {
+        var status = run?.State.StatusOf(node.Id) ?? NodeRunStatus.None;
+
+        // Fail shake: horizontal offset applied while the shake is in flight.
+        var center = rawCenter;
+        if (run is not null && run.ShakeNode is { } shakeId && shakeId == node.Id)
+        {
+            center = new SKPoint(rawCenter.X + run.ShakeOffsetX, rawCenter.Y);
+        }
+
         var rect = GraphGeometry.RectFor(node.Kind, center);
+        var strokePaint = StrokePaintForStatus(status);
 
         switch (node.Kind)
         {
             case NodeKind.Start:
                 canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, Theme.NodeFillPaint);
-                canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, Theme.NodeStrokePaint);
+                canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, strokePaint);
                 break;
 
             case NodeKind.Condition:
@@ -200,18 +265,48 @@ public sealed class GraphRenderer : IDisposable
                 _scratchPath.LineTo(rect.Left, center.Y);
                 _scratchPath.Close();
                 canvas.DrawPath(_scratchPath, Theme.NodeFillPaint);
-                canvas.DrawPath(_scratchPath, Theme.NodeStrokePaint);
+                canvas.DrawPath(_scratchPath, strokePaint);
                 break;
 
             default:
                 canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, Theme.NodeFillPaint);
-                canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, Theme.NodeStrokePaint);
+                canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, strokePaint);
                 break;
+        }
+
+        // Decision stamp overlay on the decided outcome node.
+        if (run is not null && run.StampNode is { } stampId && stampId == node.Id)
+        {
+            var accent = Theme.StampFillPaint;
+            accent.Color = Theme.Palette.Accent.WithAlpha((byte)(run.StampFillAlpha * 255));
+            canvas.Save();
+            canvas.Scale(run.StampScale, run.StampScale, center.X, center.Y);
+            canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, accent);
+            canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, Theme.EdgeActivePaint);
+            canvas.Restore();
         }
 
         var metrics = Theme.NodeFont.Metrics;
         var baseline = center.Y - (metrics.Ascent + metrics.Descent) / 2f;
         canvas.DrawText(node.Label, center.X, baseline, SKTextAlign.Center, Theme.NodeFont, Theme.TextPaint);
+    }
+
+    private SKPaint StrokePaintForStatus(NodeRunStatus status)
+    {
+        if (status == NodeRunStatus.None)
+        {
+            return Theme.NodeStrokePaint;
+        }
+
+        Theme.StatusStrokePaint.Color = status switch
+        {
+            NodeRunStatus.Pass => Theme.Palette.Pass,
+            NodeRunStatus.Fail => Theme.Palette.Fail,
+            NodeRunStatus.Error => Theme.Palette.Review,
+            NodeRunStatus.Decided => Theme.Palette.Accent,
+            _ => Theme.Palette.Ink,
+        };
+        return Theme.StatusStrokePaint;
     }
 
     private static SKPoint CubicPoint(SKPoint p0, SKPoint c1, SKPoint c2, SKPoint p3, float t)

@@ -1,4 +1,5 @@
 using PolicyStudio.Rendering;
+using PolicyStudio.Services;
 
 namespace PolicyStudio.Presentation;
 
@@ -12,9 +13,12 @@ public sealed partial class MainPage : Page
         this.InitializeComponent();
 
         _canvas = GraphCanvas.TryCreate();
+        StepPacer? pacer = null;
+
         if (_canvas is not null)
         {
             CanvasHost.Child = _canvas;
+            pacer = _canvas.EnsureAnimator().Pace;
         }
         else
         {
@@ -31,25 +35,30 @@ public sealed partial class MainPage : Page
         var evaluator = services?.GetService<RuleEvaluator>() ?? new RuleEvaluator();
 
         // DataContext is the generated bindable ViewModel, never the model record.
-        // Pacer is null until step 5 wires the RunAnimator (instant audit for now).
-        DataContext = new RuleGraphViewModel(_catalog, evaluator, Pacer: null);
+        DataContext = new RuleGraphViewModel(_catalog, evaluator, pacer);
 
         Loaded += OnLoaded;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // The canvas takes the graph straight from the (seeded, singleton) catalog;
-        // the MVUX Graph feed drives the FeedView load/error overlay with the same data.
         if (_canvas is not null && _canvas.Graph is null)
         {
             _canvas.SetGraph(await _catalog.LoadGraph(CancellationToken.None));
         }
     }
 
+    private void OnRunClick(object sender, RoutedEventArgs e)
+    {
+        // Clear the previous run's canvas visuals; the bound Run command clears the audit trail.
+        _canvas?.ResetRun();
+    }
+
     private void OnCaseSelectionChanged(object sender, Uno.Toolkit.UI.TabBarSelectionChangedEventArgs e)
     {
-        // Two-way SelectedItem already wrote the state; this resets the previous run.
+        _canvas?.ResetRun();
+
+        // Two-way SelectedItem already wrote the state; this resets the previous run's trail.
         if (DataContext is RuleGraphViewModel vm && vm.ClearTrail.CanExecute(null))
         {
             vm.ClearTrail.Execute(null);

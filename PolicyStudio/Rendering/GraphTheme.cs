@@ -62,6 +62,9 @@ public sealed class GraphTheme : IDisposable
 
     public SKPaint NodeStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = NodeStrokeWidth };
 
+    /// <summary>Recolored per node to the current run-status color; stroke style.</summary>
+    public SKPaint StatusStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f };
+
     public SKPaint TextPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
     public SKPaint MutedTextPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
@@ -100,6 +103,7 @@ public sealed class GraphTheme : IDisposable
         ArrowPaint.Color = palette.Muted;
         NodeFillPaint.Color = palette.Surface;
         NodeStrokePaint.Color = palette.Ink;
+        StatusStrokePaint.Color = palette.Ink;
         TextPaint.Color = palette.Ink;
         MutedTextPaint.Color = palette.Muted;
         AccentTextPaint.Color = palette.Accent;
@@ -121,6 +125,7 @@ public sealed class GraphTheme : IDisposable
         ArrowPaint.Dispose();
         NodeFillPaint.Dispose();
         NodeStrokePaint.Dispose();
+        StatusStrokePaint.Dispose();
         TextPaint.Dispose();
         MutedTextPaint.Dispose();
         AccentTextPaint.Dispose();

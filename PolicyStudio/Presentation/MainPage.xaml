@@ -62,6 +62,7 @@
                 AutomationProperties.AutomationId="RunButton"
                 Style="{StaticResource FilledButtonStyle}"
                 Command="{Binding Run}"
+                Click="OnRunClick"
                 VerticalAlignment="Center" />
 
         <TextBlock Grid.Column="3"
