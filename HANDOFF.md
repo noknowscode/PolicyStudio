@@ -3,6 +3,41 @@
 Visual business-rules canvas: Uno Platform + SkiaSharp. Viewer + runner (v1). Built from
 `C:\Users\Platform006\POLICY-STUDIO-SPEC.md`.
 
+## Design polish pass (2026-07-08)
+
+Applied `SKIA-SAMPLES-POLISH-BRIEF.md` (shared + Policy Studio sections). Build stayed
+0/0, tests 29/29 green after every section. Four `polish:` commits:
+
+1. `polish: unify accent` — Material Primary = app accent blue (`#2F7FDB` light /
+   `#4C9DFF` dark) in `ColorPaletteOverride.xaml`; purple removed from Primary/Secondary;
+   neutrals de-tinted for WCAG AA. Canvas accent nudged to the identical hex in
+   `CanvasColors.xaml` + `GraphTheme` so the Run button, picker selection, run token and
+   relit edges share one accent. (The "do not edit" tool header on ColorPaletteOverride was
+   intentionally dropped — the file is hand-maintained now per the brief.)
+2. `polish: node depth` — cached soft drop shadow on `GraphTheme.NodeShadowPaint`
+   (`CreateDropShadow(0, 1.5, 5, 5, black a0.14 light / a0.34 dark)`), built once per theme
+   in `Apply`, disposed with the owner, **never in RenderOverride**. Node stroke → a0.14 ink
+   hairline; labels full-ink 12 Segoe **SemiBold**. Idle edges + arrows muted a0.45; dot grid
+   a0.20 light / a0.16 dark. Yes/no edge labels are pass-green / fail-red on an opaque chip.
+3. `polish: framing` — initial `Camera.Fit` + F-reframe use a 48px margin (const
+   `GraphCanvas.InitialFitMargin`; Camera default/const untouched so its unit test stays
+   green). `GraphLayout.SiblingGap` 110 → 132 so the three outcomes don't crowd.
+4. `polish: audit + Run` — audit timestamps in Cascadia Mono 10 (tabular); glyph column
+   top-aligned/centered; Run button tactile 0.96 press (120ms, ease-out 0.23,1 0.32,1, snaps
+   under reduced-motion) + `UseSystemFocusVisuals` focus ring.
+
+**Verified visually** via PrintWindow (PW_RENDERFULLCONTENT) light + dark: accent unified,
+node depth present, contrast AA both themes, framing balanced, outcomes uncrowded, edge chips
+colored. **Not verified statically** (needs UI driving; uno-app MCP unavailable to subagent):
+run-state token/bezier/badges/relit-accent, the press animation, and the focus ring — these
+are code-level changes on already-verified paths (build + 29/29 green).
+
+Perf rules held: the drop-shadow `SKImageFilter` and all `SKPaint`/`SKFont` are created once
+and cached on the theme, re-resolved only on theme change, disposed with the owner; text via
+`SKFont`; no per-frame allocation added (`DrawEdgeLabel` uses `MeasureText` → float + stack
+structs only). No architecture/MVUX/state change; NodeId struct, `[ReactiveBindable(false)]`,
+`Condition.Op`, and the imperative `SelectCase` case-selection fix all preserved.
+
 ## Status
 
 Implementation Plan steps **1–7 complete, all green and runtime-verified.** Step 8 (Phase B
