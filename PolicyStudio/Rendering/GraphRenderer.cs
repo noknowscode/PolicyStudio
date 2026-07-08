@@ -4,6 +4,12 @@ using PolicyStudio.Interaction;
 using PolicyStudio.Models;
 using SkiaSharp;
 
+// SkiaSharp 4 marks in-place SKPath mutation (MoveTo/LineTo/CubicTo/AddArc/Close) obsolete in
+// favor of SKPathBuilder. We deliberately reuse a single mutable _scratchPath across frames and
+// build edge paths once; SKPathBuilder would allocate a fresh SKPath per call and violate the
+// no-allocation-in-RenderOverride rule. Suppress the obsolete warning for this file only.
+#pragma warning disable CS0618
+
 namespace PolicyStudio.Rendering;
 
 /// <summary>
