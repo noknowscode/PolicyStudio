@@ -21,7 +21,8 @@ public partial class App : Application
             .Configure(host => host
                 .ConfigureServices((context, services) =>
                 {
-                    // Domain services registered in step 2 (rule graph domain + evaluator).
+                    services.AddSingleton<IRuleCatalogService, RuleCatalogService>();
+                    services.AddSingleton<RuleEvaluator>();
                 }));
 
         MainWindow = builder.Window;

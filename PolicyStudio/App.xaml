@@ -19,6 +19,7 @@
             </ResourceDictionary>
           </utum:MaterialToolkitTheme.FontOverrideDictionary> -->
         </utum:MaterialToolkitTheme>
+        <ResourceDictionary Source="ms-appx:///Styles/CanvasColors.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Add resources here -->
