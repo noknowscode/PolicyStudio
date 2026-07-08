@@ -82,8 +82,13 @@ public sealed class RunAnimator
     {
         _timer.Stop();
         IsRunning = false;
+
+        // If a run is mid-flight, unblock its awaiting evaluator so the loop aborts cleanly
+        // instead of hanging on a segment task that will never complete.
+        _segmentDone?.TrySetCanceled();
         _segment = null;
         _segmentDone = null;
+
         ClearTransients();
         State.Clear();
         _invalidate();

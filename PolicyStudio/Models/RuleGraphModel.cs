@@ -21,6 +21,8 @@ public partial record RuleGraphModel(IRuleCatalogService Catalog, RuleEvaluator 
     public const string DefaultHint = "drag to pan · wheel to zoom";
     public const string EvaluatingHint = "evaluating…";
     public const string DoneHint = "decision reached · trail exported";
+    public const string HaltedHint = "evaluation halted · see trail";
+    public const string FailedHint = "run failed · see trail";
 
     // Do not name any feed/state 'Model' — the generator reserves it (CS0102).
     public IFeed<RuleGraph> Graph => Feed.Async(Catalog.LoadGraph);
@@ -50,18 +52,28 @@ public partial record RuleGraphModel(IRuleCatalogService Catalog, RuleEvaluator 
         await Audit.UpdateAsync(list => list.Clear(), ct);
         await Status.SetAsync(EvaluatingHint, ct);
 
+        var halted = false;
         try
         {
             await foreach (var step in Evaluator.EvaluateAsync(graph, testCase, Pacer, ct))
             {
                 await Audit.AddAsync(ToEntry(step), ct);
+                halted |= step.IsError;
             }
 
-            await Status.SetAsync(DoneHint, ct);
+            await Status.SetAsync(halted ? HaltedHint : DoneHint, ct);
         }
         catch (OperationCanceledException)
         {
             await Status.SetAsync(DefaultHint, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // The run loop must never crash the app. Surface the failure in the trail.
+            await Audit.AddAsync(
+                new AuditEntry(DateTime.Now.ToString("HH:mm:ss"), $"Run failed: {ex.Message}", AuditKind.Error),
+                CancellationToken.None);
+            await Status.SetAsync(FailedHint, CancellationToken.None);
         }
     }
 
