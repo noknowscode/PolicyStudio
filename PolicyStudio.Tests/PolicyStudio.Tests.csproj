@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <!--
+    The app head targets net10.0-desktop (Uno.Sdk), which a plain test project cannot
+    ProjectReference. Pure domain sources are linked in instead — no Uno runtime in the
+    test host, same source of truth.
+  -->
+  <ItemGroup>
+    <Compile Include="..\PolicyStudio\Models\*.cs" LinkBase="Linked\Models" />
+    <Compile Include="..\PolicyStudio\Services\RuleEvaluator.cs" Link="Linked\Services\RuleEvaluator.cs" />
+    <Compile Include="..\PolicyStudio\Services\IRuleCatalogService.cs" Link="Linked\Services\IRuleCatalogService.cs" />
+    <Compile Include="..\PolicyStudio\Services\RuleCatalogService.cs" Link="Linked\Services\RuleCatalogService.cs" />
+  </ItemGroup>
+
+</Project>
