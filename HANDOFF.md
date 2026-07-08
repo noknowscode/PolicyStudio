@@ -5,15 +5,39 @@ Visual business-rules canvas: Uno Platform + SkiaSharp. Viewer + runner (v1). Bu
 
 ## Status
 
-Implementation Plan steps **1–6 complete, all green.** Step 7 (runtime verify + demo polish)
-and step 8 (Phase B editing) not started.
+Implementation Plan steps **1–7 complete, all green and runtime-verified.** Step 8 (Phase B
+editing) not started.
 
 - Build: `dotnet build PolicyStudio.sln` → succeeded, 0 warnings, 0 errors.
 - Tests: `dotnet test PolicyStudio.Tests` → **29/29 passed**.
 - Target: `net10.0-desktop` only. Uno.Sdk `6.5.36` (template default).
-- **SkiaSharp 4.148.0 opt-in worked** (`<SkiaSharpVersion>4.148.0</SkiaSharpVersion>`).
-  Managed + `SkiaSharp.NativeAssets.Win32` both resolve to 4.148.0; no Lottie assert fired,
-  so `UnoDisableLottieSkiaVersionCheck` was not needed. No fallback to 3.119.x required.
+- **SkiaSharp 4.148.0 CONFIRMED AT RUNTIME.** Managed + native (`SkiaSharp.NativeAssets.Win32`)
+  both 4.148.0; the app launches and actively renders the Skia canvas (graph, dot grid, bezier
+  edges, animated run, text) with **no managed/native mismatch, no 0xC0000005 AV**. RSS ~230 MB
+  with a live GPU surface. **No fallback to 3.119.x needed.** The gating unknown is resolved.
+
+## Runtime verification (step 7) — all spec steps PASS
+
+Verified 2026-07-08. **uno-app MCP was unavailable this session** (its tools never surfaced —
+the devserver `--mcp-app` only exposes tools after an app connects, and a subagent can't run
+`/mcp` to reconnect). Fell back to: launch the built `PolicyStudio.exe` (Debug) directly +
+capture with Win32 `PrintWindow` (PW_RENDERFULLCONTENT — works even when the window is behind
+others, which matters because this desktop is contested and steals foreground) + drive the UI
+with synthesized `mouse_event`/`keybd_event` after a minimize/restore foreground. Screenshots in
+`%TEMP%\ps_*.png`.
+
+1. Launch → MainPage + canvas + audit empty state render (light). ✓
+2. Run case A → audit = "Amount $1,840 ≤ $5,000 — pass", "Policy active — pass",
+   "Risk score 22 < 60 — pass", "DECISION: AUTO-APPROVE"; taken path relit accent; passed
+   diamonds green; status "decision reached · trail exported". ✓
+3. Select Claim C → header updates to "Claim C · $560 · expired"; Run → "Amount $560 ≤ $5,000
+   — pass", **"Policy expired — fail"** (mentions expired), **"DECISION: DECLINE"**; Policy
+   diamond turns red, token relights Policy→Decline. ✓
+4. Dark theme (via `AppsUseLightTheme=0`, then restored to 1) renders correctly — dark canvas,
+   light-ink nodes, GraphTheme dark palette re-resolved. Light also confirmed. ✓
+5. Camera keyboard: `+` zooms in (graph enlarges, crisp), `F` reframes to fit. ✓
+6. **Flagged gap fixed & verified:** run token now follows the edge bezier during travel — a
+   burst capture caught it riding the Policy→Risk curve upward, not cutting a straight chord.
 
 ## What each commit delivered
 
@@ -31,17 +55,21 @@ and step 8 (Phase B editing) not started.
 6. `feat: run robustness` — guarded Run loop, mid-run error handling, reset cancels in-flight.
    (+ warning cleanup: CS0618 SkiaSharp-4 SKPath-obsolete pragma in GraphRenderer.)
 
-## Exact next action (step 7 — runtime verify)
+## Commits this session (step 7)
 
-Runtime was never launched (this session's bar was build + unit tests). Do the `uno-verify`
-pass from SPEC "Runtime verification steps":
-1. `uno_app_start`; snapshot MainPage + canvas + audit empty state; screenshot.
-2. Peer-invoke Run (Button peer invokes are flaky — retry on "Failed"); wait ~4 s for case A;
-   assert audit list has 4 entries ending in `DECISION: AUTO-APPROVE`.
-3. Select case C via segmented peer; Run; assert `DECISION: DECLINE` and entry 2 mentions
-   "expired".
-4. Theme toggle; screenshot both themes (light palette already implemented).
-5. Camera pan/zoom cannot be MCP-drag-injected — verify via keyboard peers (+/-/F) + screenshot.
+- `1c0970b polish: run token follows edge bezier during travel` — GraphRenderer exposes the two
+  cubic control points per edge (`TryGetEdgeControls`) + a shared evaluator (`CubicAt`);
+  RunAnimator samples that cubic at the eased travel t (endpoints already matched the edge's
+  p0/p3). Allocation-free; falls back to a straight chord if a step has no matching edge.
+- `d959837 fix: case picker renders and drives selection into MVUX state` — see next section.
+
+## Exact next action
+
+Step 7 is done. Options: (a) `demo-ready` pass for the recording; (b) begin **Step 8 Phase B**
+(needs a spec addendum first — node drag / rewire / condition editor / graph JSON). Nothing is
+blocking. If you have the uno-app MCP available (reconnect `/mcp` after a `.sln`-present launch),
+re-run the same steps through it for peer-level assertions, but they are already visually
+confirmed.
 
 ## Tricky state / decisions to know
 
@@ -65,9 +93,21 @@ pass from SPEC "Runtime verification steps":
 - **Pacing = animator-driven** (accepted default): the evaluator awaits `RunAnimator.Pace` per
   step, so audit lines land in sync with visuals. `RunAnimator.Pace` marshals to the UI thread
   via `DispatcherQueue.TryEnqueue` and a `TaskCompletionSource`.
-- **Token travels a straight line** between node boundary points (not the bezier curve) in v1 —
-  visually a moving dot; acceptable for the clip. Edge *relight* uses the real cached bezier.
-  Upgrade to bezier-sampled token motion in polish if desired.
+- **Token follows the edge bezier** (was straight-chord in v1, fixed in `1c0970b`). RunAnimator
+  caches the edge's two control points (from `GraphRenderer.TryGetEdgeControls`) and samples
+  `GraphRenderer.CubicAt` at the eased t. Single source of truth: the same c1/c2 the SKPath draws.
+- **Case picker is driven imperatively, NOT by SelectedItem two-way binding** (fixed in `d959837`).
+  Two runtime-only traps the build can't catch:
+  1. `utu:TabBar` is a stretch-fill strip — in a `Width="Auto"` grid column it measures against
+     infinite width and collapses to **zero width** (whole picker invisible). It needs an explicit
+     `Width` (currently 240). Applies to any TabBar in an Auto/hugging column.
+  2. The generated bindable exposes `Selected` as a nested `BindableTestCaseViewModel` with a
+     **private setter**, so `SelectedItem="{Binding Parent.Selected, Mode=TwoWay}"` can't write a
+     `TestCase` back — `Run` (`await Selected`) always saw the default case. Fix: `SelectedIndex`
+     seeds the default, `OnCaseSelectionChanged` pushes the picked `TestCase` into the state via
+     `RuleGraphModel.SelectCase` (`Selected.UpdateAsync(_ => tc)`), which also clears the trail.
+     Picker item label is now `Name` (compact); full detail shows in the audit header
+     `Selected.Display`. Do not restore the two-way binding — it silently no-ops.
 - SkiaSharp-4 `SKPath` in-place mutation is obsolete (wants `SKPathBuilder`); suppressed with a
   documented `#pragma warning disable CS0618` in GraphRenderer because SKPathBuilder would
   allocate per frame and break the no-allocation render rule.
