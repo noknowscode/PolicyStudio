@@ -10,7 +10,7 @@
   <Color x:Key="CanvasInkDark">#E8EAF0</Color>
   <Color x:Key="CanvasMutedDark">#8A8F9C</Color>
   <Color x:Key="CanvasSurfaceDark">#262A33</Color>
-  <Color x:Key="CanvasAccentDark">#4C8DFF</Color>
+  <Color x:Key="CanvasAccentDark">#4C9DFF</Color>
   <Color x:Key="CanvasPassDark">#3FB950</Color>
   <Color x:Key="CanvasFailDark">#F85149</Color>
   <Color x:Key="CanvasReviewDark">#D29922</Color>
@@ -19,7 +19,7 @@
   <Color x:Key="CanvasInkLight">#23262E</Color>
   <Color x:Key="CanvasMutedLight">#7A8090</Color>
   <Color x:Key="CanvasSurfaceLight">#FFFFFF</Color>
-  <Color x:Key="CanvasAccentLight">#2F6FED</Color>
+  <Color x:Key="CanvasAccentLight">#2F7FDB</Color>
   <Color x:Key="CanvasPassLight">#1A7F37</Color>
   <Color x:Key="CanvasFailLight">#CF222E</Color>
   <Color x:Key="CanvasReviewLight">#9A6700</Color>
