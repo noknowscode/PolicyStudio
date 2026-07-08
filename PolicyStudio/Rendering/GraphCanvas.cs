@@ -17,6 +17,8 @@ namespace PolicyStudio.Rendering;
 /// </summary>
 public sealed partial class GraphCanvas : SKCanvasElement
 {
+    // Larger margin than the Camera default so the graph reads as balanced, not edge-to-edge.
+    private const float InitialFitMargin = 48f;
     private const float KeyPanStep = 40f;
     private const float KeyZoomInFactor = 1.15f;
     private const float KeyZoomOutFactor = 1f / 1.15f;
@@ -98,7 +100,7 @@ public sealed partial class GraphCanvas : SKCanvasElement
     {
         if (_renderer.Layout is { } layout && _viewport.Width > 0)
         {
-            Camera.Fit(layout.Bounds, _viewport);
+            Camera.Fit(layout.Bounds, _viewport, InitialFitMargin);
             Invalidate();
         }
     }
@@ -109,7 +111,7 @@ public sealed partial class GraphCanvas : SKCanvasElement
 
         if (!_framed && _renderer.Layout is { } layout && _viewport.Width > 0)
         {
-            Camera.Fit(layout.Bounds, _viewport);
+            Camera.Fit(layout.Bounds, _viewport, InitialFitMargin);
             _framed = true;
         }
 

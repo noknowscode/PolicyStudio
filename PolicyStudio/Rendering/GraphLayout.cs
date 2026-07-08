@@ -8,7 +8,10 @@ namespace PolicyStudio.Rendering;
 public static class GraphGeometry
 {
     public const float LayerGap = 220f;
-    public const float SiblingGap = 110f;
+    // Vertical center-to-center gap between siblings in a layer. 132 keeps ≥28px clear
+    // between the outcome nodes (Auto-Approve / Manual Review / Decline) so their labels
+    // don't crowd, while staying compact enough that Fit doesn't shrink the graph.
+    public const float SiblingGap = 132f;
 
     public const float StartWidth = 130f;
     public const float StartHeight = 44f;
