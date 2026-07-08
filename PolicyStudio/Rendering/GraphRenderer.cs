@@ -108,7 +108,7 @@ public sealed class GraphRenderer : IDisposable
             DrawArrow(canvas, geo, active ? Theme.EdgeActivePaint : Theme.ArrowPaint);
             if (geo.Label is not null)
             {
-                canvas.DrawText(geo.Label, geo.LabelPos.X, geo.LabelPos.Y, SKTextAlign.Center, Theme.EdgeFont, Theme.MutedTextPaint);
+                DrawEdgeLabel(canvas, geo);
             }
         }
 
@@ -266,6 +266,28 @@ public sealed class GraphRenderer : IDisposable
         }
     }
 
+    // Yes/no edge label on an opaque chip so it reads over the edge line; yes = pass green,
+    // no = fail red. Chip color and both text paints are cached on the theme.
+    private void DrawEdgeLabel(SKCanvas canvas, EdgeGeometry geo)
+    {
+        var label = geo.Label!;
+        var font = Theme.EdgeFont;
+        var textPaint = geo.Edge.WhenPass == true ? Theme.PassPaint : Theme.FailPaint;
+        var width = font.MeasureText(label);
+        var metrics = font.Metrics;
+        const float padX = 5f;
+        const float padY = 2f;
+        var cx = geo.LabelPos.X;
+        var baseline = geo.LabelPos.Y;
+        var chip = new SKRect(
+            cx - width / 2f - padX,
+            baseline + metrics.Ascent - padY,
+            cx + width / 2f + padX,
+            baseline + metrics.Descent + padY);
+        canvas.DrawRoundRect(chip, 4f, 4f, Theme.EdgeChipPaint);
+        canvas.DrawText(label, cx, baseline, SKTextAlign.Center, font, textPaint);
+    }
+
     private void DrawArrow(SKCanvas canvas, EdgeGeometry geo, SKPaint paint)
     {
         _scratchPath.Reset();
@@ -293,7 +315,7 @@ public sealed class GraphRenderer : IDisposable
         switch (node.Kind)
         {
             case NodeKind.Start:
-                canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, Theme.NodeFillPaint);
+                canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, Theme.NodeShadowPaint);
                 canvas.DrawRoundRect(rect, GraphGeometry.StartRadius, GraphGeometry.StartRadius, strokePaint);
                 break;
 
@@ -304,12 +326,12 @@ public sealed class GraphRenderer : IDisposable
                 _scratchPath.LineTo(center.X, rect.Bottom);
                 _scratchPath.LineTo(rect.Left, center.Y);
                 _scratchPath.Close();
-                canvas.DrawPath(_scratchPath, Theme.NodeFillPaint);
+                canvas.DrawPath(_scratchPath, Theme.NodeShadowPaint);
                 canvas.DrawPath(_scratchPath, strokePaint);
                 break;
 
             default:
-                canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, Theme.NodeFillPaint);
+                canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, Theme.NodeShadowPaint);
                 canvas.DrawRoundRect(rect, GraphGeometry.OutcomeRadius, GraphGeometry.OutcomeRadius, strokePaint);
                 break;
         }

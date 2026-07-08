@@ -43,10 +43,16 @@ public sealed class GraphTheme : IDisposable
 {
     public const float DotGridSpacing = 26f;
     public const float DotRadius = 0.7f; // 1.4 px dots
-    public const byte DotAlpha = 41; // 16% ink
+    public const byte DotAlphaLight = 51; // 20% ink — lifts presence on the pale light bg
+    public const byte DotAlphaDark = 41; // 16% ink — keep quiet on dark
     public const float EdgeStrokeWidth = 1.4f;
     public const float EdgeActiveStrokeWidth = 2.4f;
-    public const float NodeStrokeWidth = 1.6f;
+    public const float NodeStrokeWidth = 1.4f; // hairline; depth carried by the cached drop shadow
+    public const byte HairlineAlpha = 36; // ~0.14 ink — edge definition, not separation
+    public const byte IdleEdgeAlpha = 115; // ~0.45 muted — quiet idle edges
+
+    // Cached soft drop shadow behind nodes; rebuilt only on theme change (never per frame).
+    private SKImageFilter? _nodeShadow;
 
     public CanvasPalette Palette { get; private set; } = CanvasPalette.Dark;
 
@@ -60,7 +66,13 @@ public sealed class GraphTheme : IDisposable
 
     public SKPaint NodeFillPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
+    /// <summary>Surface fill that also casts the cached soft drop shadow (depth without a hard stroke).</summary>
+    public SKPaint NodeShadowPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
+
     public SKPaint NodeStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = NodeStrokeWidth };
+
+    /// <summary>Opaque chip drawn behind a yes/no edge label so it reads over the edge line.</summary>
+    public SKPaint EdgeChipPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
     /// <summary>Recolored per node to the current run-status color; stroke style.</summary>
     public SKPaint StatusStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f };
@@ -87,7 +99,9 @@ public sealed class GraphTheme : IDisposable
 
     public SKPaint StampFillPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
-    public SKFont NodeFont { get; } = new(SKTypeface.FromFamilyName("Segoe UI Variable"), 12f);
+    public SKFont NodeFont { get; } = new(SKTypeface.FromFamilyName(
+        "Segoe UI Variable",
+        new SKFontStyle(SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)), 12f);
 
     public SKFont EdgeFont { get; } = new(SKTypeface.FromFamilyName("Cascadia Mono"), 10f);
 
@@ -97,13 +111,24 @@ public sealed class GraphTheme : IDisposable
     {
         Palette = palette;
 
-        DotPaint.Color = palette.Ink.WithAlpha(DotAlpha);
-        EdgePaint.Color = palette.Muted;
+        // Light bg is near-white; use it to pick the theme-appropriate quiet alphas + shadow.
+        var isLight = palette.Background.Red > 0x80;
+
+        DotPaint.Color = palette.Ink.WithAlpha(isLight ? DotAlphaLight : DotAlphaDark);
+        EdgePaint.Color = palette.Muted.WithAlpha(IdleEdgeAlpha);
         EdgeActivePaint.Color = palette.Accent;
-        ArrowPaint.Color = palette.Muted;
+        ArrowPaint.Color = palette.Muted.WithAlpha(IdleEdgeAlpha);
         NodeFillPaint.Color = palette.Surface;
-        NodeStrokePaint.Color = palette.Ink;
+        NodeShadowPaint.Color = palette.Surface;
+        EdgeChipPaint.Color = palette.Background;
+        NodeStrokePaint.Color = palette.Ink.WithAlpha(HairlineAlpha);
         StatusStrokePaint.Color = palette.Ink;
+
+        // Rebuild the cached soft drop shadow for this theme (never inside RenderOverride).
+        _nodeShadow?.Dispose();
+        var shadow = SKColors.Black.WithAlpha(isLight ? (byte)36 : (byte)87); // 0.14 light / 0.34 dark
+        _nodeShadow = SKImageFilter.CreateDropShadow(0f, 1.5f, 5f, 5f, shadow);
+        NodeShadowPaint.ImageFilter = _nodeShadow;
         TextPaint.Color = palette.Ink;
         MutedTextPaint.Color = palette.Muted;
         AccentTextPaint.Color = palette.Accent;
@@ -124,6 +149,8 @@ public sealed class GraphTheme : IDisposable
         EdgeActivePaint.Dispose();
         ArrowPaint.Dispose();
         NodeFillPaint.Dispose();
+        NodeShadowPaint.Dispose();
+        EdgeChipPaint.Dispose();
         NodeStrokePaint.Dispose();
         StatusStrokePaint.Dispose();
         TextPaint.Dispose();
@@ -140,5 +167,6 @@ public sealed class GraphTheme : IDisposable
         NodeFont.Dispose();
         EdgeFont.Dispose();
         BadgeFont.Dispose();
+        _nodeShadow?.Dispose();
     }
 }
