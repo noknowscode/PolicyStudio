@@ -15,24 +15,24 @@ public sealed record CanvasPalette(
     SKColor Review)
 {
     public static readonly CanvasPalette Dark = new(
-        Background: new SKColor(0x1B, 0x1D, 0x22),
-        Ink: new SKColor(0xE8, 0xEA, 0xF0),
-        Muted: new SKColor(0x8A, 0x8F, 0x9C),
-        Surface: new SKColor(0x26, 0x2A, 0x33),
-        Accent: new SKColor(0x4C, 0x9D, 0xFF),
-        Pass: new SKColor(0x3F, 0xB9, 0x50),
-        Fail: new SKColor(0xF8, 0x51, 0x49),
-        Review: new SKColor(0xD2, 0x99, 0x22));
+        Background: new SKColor(0x0F, 0x12, 0x16),
+        Ink: new SKColor(0xE7, 0xEC, 0xF2),
+        Muted: new SKColor(0x8A, 0x94, 0xA2),
+        Surface: new SKColor(0x16, 0x1A, 0x20),
+        Accent: new SKColor(0x6E, 0x7C, 0xF0),
+        Pass: new SKColor(0x1E, 0x9E, 0x68),
+        Fail: new SKColor(0xC7, 0x44, 0x3A),
+        Review: new SKColor(0xB8, 0x80, 0x1E));
 
     public static readonly CanvasPalette Light = new(
-        Background: new SKColor(0xF7, 0xF8, 0xFA),
-        Ink: new SKColor(0x23, 0x26, 0x2E),
-        Muted: new SKColor(0x7A, 0x80, 0x90),
+        Background: new SKColor(0xF6, 0xF7, 0xF9),
+        Ink: new SKColor(0x14, 0x18, 0x1D),
+        Muted: new SKColor(0x5B, 0x66, 0x73),
         Surface: new SKColor(0xFF, 0xFF, 0xFF),
-        Accent: new SKColor(0x2F, 0x7F, 0xDB),
-        Pass: new SKColor(0x1A, 0x7F, 0x37),
-        Fail: new SKColor(0xCF, 0x22, 0x2E),
-        Review: new SKColor(0x9A, 0x67, 0x00));
+        Accent: new SKColor(0x4B, 0x5B, 0xD6),
+        Pass: new SKColor(0x1E, 0x9E, 0x68),
+        Fail: new SKColor(0xC7, 0x44, 0x3A),
+        Review: new SKColor(0xB8, 0x80, 0x1E));
 }
 
 /// <summary>
@@ -43,7 +43,7 @@ public sealed class GraphTheme : IDisposable
 {
     public const float DotGridSpacing = 26f;
     public const float DotRadius = 0.7f; // 1.4 px dots
-    public const byte DotAlphaLight = 51; // 20% ink — lifts presence on the pale light bg
+    public const byte DotAlphaLight = 46; // ~18% ink — quiet dot grid on the pale light bg
     public const byte DotAlphaDark = 41; // 16% ink — keep quiet on dark
     public const float EdgeStrokeWidth = 1.4f;
     public const float EdgeActiveStrokeWidth = 2.4f;
@@ -74,8 +74,9 @@ public sealed class GraphTheme : IDisposable
     /// <summary>Opaque chip drawn behind a yes/no edge label so it reads over the edge line.</summary>
     public SKPaint EdgeChipPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
-    /// <summary>Recolored per node to the current run-status color; stroke style.</summary>
-    public SKPaint StatusStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f };
+    /// <summary>Recolored per node to the current run-status color; stroke style.
+    /// 1.4 to match the idle hairline width — state color carries the emphasis, not weight.</summary>
+    public SKPaint StatusStrokePaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f };
 
     public SKPaint TextPaint { get; } = new() { IsAntialias = true, Style = SKPaintStyle.Fill };
 
@@ -126,7 +127,7 @@ public sealed class GraphTheme : IDisposable
 
         // Rebuild the cached soft drop shadow for this theme (never inside RenderOverride).
         _nodeShadow?.Dispose();
-        var shadow = SKColors.Black.WithAlpha(isLight ? (byte)36 : (byte)87); // 0.14 light / 0.34 dark
+        var shadow = SKColors.Black.WithAlpha(isLight ? (byte)26 : (byte)71); // 0.10 light / 0.28 dark — subtler depth
         _nodeShadow = SKImageFilter.CreateDropShadow(0f, 1.5f, 5f, 5f, shadow);
         NodeShadowPaint.ImageFilter = _nodeShadow;
         TextPaint.Color = palette.Ink;
