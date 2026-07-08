@@ -78,8 +78,22 @@ public partial record RuleGraphModel(IRuleCatalogService Catalog, RuleEvaluator 
     }
 
     /// <summary>
-    /// Case switch resets the trail. Invoked from the page on picker selection change
-    /// (the picker itself two-ways into <see cref="Selected"/>); canvas statuses reset view-side.
+    /// Push the picker's chosen case into <see cref="Selected"/> and reset the trail.
+    /// Selection is driven imperatively from the page: the generated bindable exposes
+    /// <c>Selected</c> as a nested proxy with a private setter, so a TabBar
+    /// <c>SelectedItem</c> two-way binding cannot write a <see cref="TestCase"/> back
+    /// into the state. Writing the state directly keeps <see cref="Run"/> (which reads
+    /// <c>await Selected</c>) in sync with the picker.
+    /// </summary>
+    public async ValueTask SelectCase(TestCase testCase, CancellationToken ct)
+    {
+        await Selected.UpdateAsync(_ => testCase, ct);
+        await ClearTrail(ct);
+    }
+
+    /// <summary>
+    /// Case switch resets the trail. Invoked from the page on picker selection change;
+    /// canvas statuses reset view-side.
     /// </summary>
     public async ValueTask ClearTrail(CancellationToken ct)
     {

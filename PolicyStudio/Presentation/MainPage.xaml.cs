@@ -54,14 +54,18 @@ public sealed partial class MainPage : Page
         _canvas?.ResetRun();
     }
 
-    private void OnCaseSelectionChanged(object sender, Uno.Toolkit.UI.TabBarSelectionChangedEventArgs e)
+    private async void OnCaseSelectionChanged(object sender, Uno.Toolkit.UI.TabBarSelectionChangedEventArgs e)
     {
         _canvas?.ResetRun();
 
-        // Two-way SelectedItem already wrote the state; this resets the previous run's trail.
-        if (DataContext is RuleGraphViewModel vm && vm.ClearTrail.CanExecute(null))
+        // The generated bindable's Selected is a nested proxy with a private setter, so a
+        // TabBar SelectedItem two-way binding can't write the chosen TestCase back into the
+        // state. Push it into the model's state directly (this also clears the trail) so the
+        // Run command — which reads `await Selected` — evaluates the case the user picked.
+        if (sender is Uno.Toolkit.UI.TabBar { SelectedItem: TestCase testCase } &&
+            DataContext is RuleGraphViewModel vm)
         {
-            vm.ClearTrail.Execute(null);
+            await vm.Model.SelectCase(testCase, CancellationToken.None);
         }
     }
 }

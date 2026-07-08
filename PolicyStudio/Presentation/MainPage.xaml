@@ -35,20 +35,28 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- Case picker: items must exist before the two-way selection binds -->
+        <!-- Case picker: items must exist before the two-way selection binds.
+             TabBar is a stretch-fill strip; in an Auto column it measures against
+             infinite width and collapses to zero, so give it an explicit width. -->
         <mvux:FeedView Grid.Column="0"
                        Source="{Binding Cases}"
                        VerticalAlignment="Center">
           <mvux:FeedView.ValueTemplate>
             <DataTemplate>
+              <!-- Selection is driven imperatively (OnCaseSelectionChanged → model state):
+                   the generated Selected proxy has a private setter, so SelectedItem can't
+                   two-way it. SelectedIndex seeds the default (Claim A). -->
               <utu:TabBar x:Name="CasePicker"
                           Style="{StaticResource SegmentedStyle}"
+                          Width="240"
                           ItemsSource="{Binding Data}"
-                          SelectedItem="{Binding Parent.Selected, Mode=TwoWay}"
+                          SelectedIndex="0"
                           SelectionChanged="OnCaseSelectionChanged">
                 <utu:TabBar.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Text="{Binding Display}"
+                    <TextBlock Text="{Binding Name}"
+                               TextWrapping="NoWrap"
+                               HorizontalAlignment="Center"
                                Style="{StaticResource LabelLarge}" />
                   </DataTemplate>
                 </utu:TabBar.ItemTemplate>
