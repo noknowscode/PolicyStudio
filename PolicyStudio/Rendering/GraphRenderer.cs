@@ -25,6 +25,12 @@ public sealed class GraphRenderer : IDisposable
 
         public required SKPath Path { get; init; }
 
+        // Cubic control points (same curve the SKPath draws) so the run token can be
+        // sampled along the exact edge geometry rather than a straight chord.
+        public SKPoint C1 { get; init; }
+
+        public SKPoint C2 { get; init; }
+
         public string? Label { get; init; }
 
         public SKPoint LabelPos { get; init; }
@@ -54,6 +60,32 @@ public sealed class GraphRenderer : IDisposable
         Layout = GraphLayout.Arrange(graph);
         RebuildEdgeGeometry(graph, Layout);
     }
+
+    /// <summary>
+    /// Cubic control points of the edge From→To, so the run token can follow the exact
+    /// same curve the edge draws (endpoints are the node-boundary points the animator
+    /// already resolves). Allocation-free: reads cached geometry, no path allocation.
+    /// </summary>
+    public bool TryGetEdgeControls(NodeId from, NodeId to, out SKPoint c1, out SKPoint c2)
+    {
+        foreach (var geo in _edges)
+        {
+            if (geo.Edge.From == from && geo.Edge.To == to)
+            {
+                c1 = geo.C1;
+                c2 = geo.C2;
+                return true;
+            }
+        }
+
+        c1 = default;
+        c2 = default;
+        return false;
+    }
+
+    /// <summary>Evaluate a cubic Bézier at t. Shared with the run animator (token path).</summary>
+    internal static SKPoint CubicAt(SKPoint p0, SKPoint c1, SKPoint c2, SKPoint p3, float t)
+        => CubicPoint(p0, c1, c2, p3, t);
 
     public void Render(SKCanvas canvas, SKSize viewport, Camera camera, RunAnimator? run = null)
     {
@@ -196,6 +228,8 @@ public sealed class GraphRenderer : IDisposable
             {
                 Edge = edge,
                 Path = path,
+                C1 = c1,
+                C2 = c2,
                 Label = edge.WhenPass switch { true => "yes", false => "no", null => null },
                 LabelPos = new SKPoint(mid.X, mid.Y - 8f),
                 ArrowTip = p3,

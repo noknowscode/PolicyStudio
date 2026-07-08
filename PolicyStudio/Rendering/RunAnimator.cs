@@ -34,6 +34,12 @@ public sealed class RunAnimator
     private SKPoint _segmentFrom;
     private SKPoint _segmentTo;
 
+    // Cubic control points of the edge being traversed (from the renderer's cached
+    // geometry) so the token follows the exact same curve the edge draws.
+    private SKPoint _segmentC1;
+    private SKPoint _segmentC2;
+    private bool _segmentHasCurve;
+
     public RunAnimator(DispatcherQueue dispatcher, Action invalidate)
     {
         _dispatcher = dispatcher;
@@ -196,9 +202,13 @@ public sealed class RunAnimator
         var travelT = Math.Clamp(elapsed / RunTimings.TravelMs, 0, 1);
         var eased = (float)RunTimings.EaseInOutCubic(travelT);
         HasToken = travelT < 1.0 || step.IsError is false && (step.IsDecision || step.Pass is not null);
-        TokenWorld = new SKPoint(
-            _segmentFrom.X + (_segmentTo.X - _segmentFrom.X) * eased,
-            _segmentFrom.Y + (_segmentTo.Y - _segmentFrom.Y) * eased);
+        // Follow the edge's cubic Bézier at the eased t (same curve the edge draws);
+        // fall back to a straight chord if this step has no matching edge geometry.
+        TokenWorld = _segmentHasCurve
+            ? GraphRenderer.CubicAt(_segmentFrom, _segmentC1, _segmentC2, _segmentTo, eased)
+            : new SKPoint(
+                _segmentFrom.X + (_segmentTo.X - _segmentFrom.X) * eased,
+                _segmentFrom.Y + (_segmentTo.Y - _segmentFrom.Y) * eased);
         if (travelT >= 1.0)
         {
             HasToken = false; // token has arrived; hand off to eval/stamp visuals
@@ -261,6 +271,9 @@ public sealed class RunAnimator
     {
         _segmentFrom = default;
         _segmentTo = default;
+        _segmentC1 = default;
+        _segmentC2 = default;
+        _segmentHasCurve = false;
 
         if (_renderer?.Layout is not { } layout || _renderer.Graph is not { } graph)
         {
@@ -277,6 +290,10 @@ public sealed class RunAnimator
 
             _segmentFrom = new SKPoint(from.X + fromHalf, from.Y);
             _segmentTo = new SKPoint(to.X - toHalf, to.Y);
+
+            // Follow the same cubic the edge draws (endpoints already match the edge's
+            // p0/p3); the control points come from the renderer's cached geometry.
+            _segmentHasCurve = _renderer.TryGetEdgeControls(step.From, step.To, out _segmentC1, out _segmentC2);
         }
     }
 
