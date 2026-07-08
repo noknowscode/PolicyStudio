@@ -65,12 +65,20 @@
           </mvux:FeedView.ValueTemplate>
         </mvux:FeedView>
 
-        <Button Grid.Column="1"
+        <Button x:Name="RunButton"
+                Grid.Column="1"
                 Content="Run"
                 AutomationProperties.AutomationId="RunButton"
                 Style="{StaticResource FilledButtonStyle}"
                 Command="{Binding Run}"
                 Click="OnRunClick"
+                UseSystemFocusVisuals="True"
+                RenderTransformOrigin="0.5,0.5"
+                PointerPressed="OnPrimaryPointerPressed"
+                PointerReleased="OnPrimaryPointerReleased"
+                PointerCanceled="OnPrimaryPointerReleased"
+                PointerCaptureLost="OnPrimaryPointerReleased"
+                PointerExited="OnPrimaryPointerReleased"
                 VerticalAlignment="Center" />
 
         <TextBlock Grid.Column="3"
@@ -159,6 +167,8 @@
                         <TextBlock Grid.Column="0"
                                    Text="{Binding Kind, Converter={StaticResource KindGlyph}}"
                                    Foreground="{Binding Kind, Converter={StaticResource KindBrush}}"
+                                   VerticalAlignment="Top"
+                                   TextAlignment="Center"
                                    Style="{StaticResource BodyMedium}" />
                         <StackPanel Grid.Column="1"
                                     Spacing="2">
@@ -166,7 +176,8 @@
                                      Style="{StaticResource BodyMedium}"
                                      TextWrapping="Wrap" />
                           <TextBlock Text="{Binding Time}"
-                                     Style="{StaticResource LabelSmall}"
+                                     FontFamily="Cascadia Mono"
+                                     FontSize="10"
                                      Foreground="{ThemeResource OnSurfaceVariantBrush}" />
                         </StackPanel>
                       </Grid>
