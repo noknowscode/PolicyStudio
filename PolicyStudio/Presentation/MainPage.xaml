@@ -24,21 +24,31 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- Command bar -->
-      <Grid Grid.Row="0"
-            Padding="12,8"
-            ColumnSpacing="12">
+      <!-- Command bar: left title + a single hairline under the bar (no chrome box).
+           Asymmetric rhythm — generous 28 before the action group, tight 12 within it. -->
+      <Border Grid.Row="0"
+              BorderThickness="0,0,0,1"
+              BorderBrush="{ThemeResource OutlineVariantBrush}">
+      <Grid Padding="20,14"
+            ColumnSpacing="0">
         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
+        <TextBlock Grid.Column="0"
+                   Text="Policy Studio"
+                   Style="{StaticResource AppTitleText}"
+                   VerticalAlignment="Center" />
+
         <!-- Case picker: items must exist before the two-way selection binds.
              TabBar is a stretch-fill strip; in an Auto column it measures against
              infinite width and collapses to zero, so give it an explicit width. -->
-        <mvux:FeedView Grid.Column="0"
+        <mvux:FeedView Grid.Column="1"
+                       Margin="28,0,0,0"
                        Source="{Binding Cases}"
                        VerticalAlignment="Center">
           <mvux:FeedView.ValueTemplate>
@@ -66,7 +76,8 @@
         </mvux:FeedView>
 
         <Button x:Name="RunButton"
-                Grid.Column="1"
+                Grid.Column="2"
+                Margin="12,0,0,0"
                 Content="Run"
                 AutomationProperties.AutomationId="RunButton"
                 Style="{StaticResource FilledButtonStyle}"
@@ -81,12 +92,14 @@
                 PointerExited="OnPrimaryPointerReleased"
                 VerticalAlignment="Center" />
 
-        <TextBlock Grid.Column="3"
+        <TextBlock Grid.Column="4"
+                   Margin="24,0,0,0"
                    Text="{Binding Status}"
-                   Style="{StaticResource BodySmall}"
-                   Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                   Style="{StaticResource StatusCaption}"
+                   TextAlignment="Right"
                    VerticalAlignment="Center" />
       </Grid>
+      </Border>
 
       <!-- GraphCanvas injected from code-behind (guarded creation); FeedView overlays load/error -->
       <Grid Grid.Row="1">
@@ -131,24 +144,31 @@
     <Border Grid.Column="1"
             BorderThickness="1,0,0,0"
             BorderBrush="{ThemeResource OutlineVariantBrush}">
-      <Grid Padding="16"
-            RowSpacing="10">
+      <Grid Padding="24,20"
+            RowSpacing="0">
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0"
-                   Text="Audit trail"
-                   Style="{StaticResource TitleMedium}" />
+                   Text="AUDIT TRAIL"
+                   Style="{StaticResource SectionMicroLabel}" />
 
         <TextBlock Grid.Row="1"
+                   Margin="0,8,0,0"
                    Text="{Binding Selected.Display}"
-                   Style="{StaticResource LabelSmall}"
-                   Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                   Style="{StaticResource StatusCaption}" />
 
-        <mvux:FeedView Grid.Row="2"
+        <!-- Hairline separator, not a card. -->
+        <Border Grid.Row="2"
+                Height="1"
+                Margin="0,16,0,16"
+                Background="{ThemeResource OutlineVariantBrush}" />
+
+        <mvux:FeedView Grid.Row="3"
                        Source="{Binding Audit}">
           <mvux:FeedView.ValueTemplate>
             <DataTemplate>
