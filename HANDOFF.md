@@ -3,6 +3,69 @@
 Visual business-rules canvas: Uno Platform + SkiaSharp. Viewer + runner (v1). Built from
 `C:\Users\Platform006\POLICY-STUDIO-SPEC.md`.
 
+## Frontend-design pass — "Precision Instrument" (2026-07-08)
+
+Applied `SKIA-SAMPLES-FRONTEND-DESIGN-BRIEF.md` (shared system + Policy Studio section) on
+top of the earlier polish pass. Visual-only: theme dictionary, XAML chrome, and the Skia
+renderer palette/typography/strokes. No functional/MVUX/navigation/behavior change. Build
+stayed 0/0, tests 29/29 green after every section. Four `design:` commits:
+
+1. `design: indigo accent + slate-tinted neutrals + precision type scale` — Material
+   Primary/Tint → **indigo** (`#4B5BD6` light / `#6E7CF0` dark); neutrals retinted to the
+   brief graphite (bg `#F6F7F9`/`#0F1216`, surface `#FFFFFF`/`#161A20`, surface-2
+   `#EDEFF3`/`#1E242C`, ink `#14181D`/`#E7ECF2`, muted `#5B6673`/`#8A94A2`); `OutlineVariant`
+   is a real hairline (ink @9% light / white @9% dark → `#1714181D` / `#17FFFFFF`). App.xaml
+   gains the type scale: `AppTitleText` (20/700/-0.01em), `SectionMicroLabel`
+   (11/SemiBold/+0.09em uppercase, muted), `StatusCaption` (12 muted).
+2. `design: command bar title + hairline structure, AUDIT TRAIL micro-label` — command bar
+   gains the left **"Policy Studio"** title, a single hairline under the bar (no chrome box),
+   asymmetric rhythm (28 before the action group, 12 within it); Run stays the lone accent
+   primary; status is the muted 12 caption, right-aligned. Audit panel: **AUDIT TRAIL**
+   uppercase tracked micro-label header + a 1px hairline separator (not a card), 24/20
+   padding, case summary as muted caption.
+3. `design: canvas indigo palette, quieter grid, hairline-weight state strokes` —
+   `CanvasColors.xaml` + the static `CanvasPalette` mirror move to indigo accent + the brief
+   neutrals + evaluation semantics **off the accent** (pass `#1E9E68` / fail `#C7443A` /
+   review `#B8801E`, one set across themes). Dot grid → ~18% light; node depth softened to
+   0.10 light / 0.28 dark; evaluated node/diamond stroke → the 1.4 hairline width so **state
+   color carries the emphasis, not weight**.
+4. `design: indigo picker selection + quiet left-aligned audit empty state` — the segmented
+   picker's selection indicator tracked the **WinUI system accent** (OS blue), not Material
+   Primary; bound `SystemAccentColor` + `AccentFillColor*` brushes to indigo in App.xaml
+   theme dictionaries so the selected segment reads as accent in both themes. Replaced the
+   centered ring-glyph audit empty state with a left-aligned `NO RUN YET` micro-label + muted
+   teaching line.
+
+**Verified visually** via Win32 `PrintWindow` (PW_RENDERFULLCONTENT) light **and** dark
+(dark forced via `AppsUseLightTheme=0`, original value restored after): one indigo accent
+(Run + picker selection), slate-tinted neutrals, hairline structure (no boxes), UPPERCASE
+tracked micro-labels present (AUDIT TRAIL / NO RUN YET), canvas reads as the hero with a quiet
+dot grid, AA contrast both themes. AI-slop test: passes — no gradients/glow/centered-hero/
+card-in-card/colored-stripe tells; empty state is instrument-quiet, left-aligned.
+**Not re-driven this session** (idle state only; uno-app MCP unavailable to subagent): the
+run-state token/relit-accent-edges/pass-fail-review node colors are code-level palette swaps
+on the already-verified render paths (the render logic is unchanged; only the hexes moved).
+
+Perf rules held: every `SKPaint`/`SKFont`/`SKImageFilter` (incl. the softened node
+drop-shadow) is created once and cached on `GraphTheme`, re-resolved only in `Apply` on theme
+change, disposed with the owner; no per-frame allocation added. Preserved: NodeId readonly
+struct, `[ReactiveBindable(false)]`, `Condition.Op`, imperative `SelectCase` (no SelectedItem
+two-way), Page-level keyboard handler, live-during-drag, token-follows-bezier, 48px framing.
+
+### Redesign gotchas worth keeping
+
+- **Segmented picker selection = WinUI system accent, not Material Primary.** The
+  `SegmentedStyle` selection indicator picks up `AccentFillColorDefaultBrush` /
+  `SystemAccentColor`, so changing Material `PrimaryColor` alone leaves the pill on the OS
+  accent. Fix lives in App.xaml `ResourceDictionary.ThemeDictionaries` (Default/Dark)
+  overriding `SystemAccentColor` + `SystemAccentColor{Light,Dark}1-3` + `AccentFillColor*`.
+  The exact internal indicator key is not published in the Toolkit docs/source dumps; the
+  system-accent override is the reliable route for a single-accent app.
+- **CanvasColors.xaml and the static `CanvasPalette` (GraphTheme.cs) must be edited together.**
+  XAML is the runtime source (re-resolved on `ActualThemeChanged`); the static palette is the
+  fallback AND the source for `AuditKindToBrushConverter`. Divergence = audit glyph colors
+  drift from the canvas.
+
 ## Design polish pass (2026-07-08)
 
 Applied `SKIA-SAMPLES-POLISH-BRIEF.md` (shared + Policy Studio sections). Build stayed
