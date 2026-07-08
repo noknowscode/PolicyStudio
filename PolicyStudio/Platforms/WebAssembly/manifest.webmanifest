@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "PolicyStudio",
+  "display": "standalone",
+  "name": "PolicyStudio",
+  "short_name": "PolicyStudio",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}

@@ -1,0 +1,36 @@
+<Page x:Class="PolicyStudio.Presentation.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:PolicyStudio.Presentation"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      Background="{ThemeResource BackgroundBrush}">
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="320" />
+    </Grid.ColumnDefinitions>
+
+    <!-- Left column: command bar + canvas -->
+    <Grid Grid.Column="0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Command bar (populated in step 4) -->
+      <StackPanel Grid.Row="0"
+                  Orientation="Horizontal"
+                  Padding="12,8"
+                  Spacing="12" />
+
+      <!-- GraphCanvas is injected here from code-behind (guarded creation) -->
+      <Border x:Name="CanvasHost"
+              Grid.Row="1" />
+    </Grid>
+
+    <!-- Audit panel (populated in step 4) -->
+    <Grid Grid.Column="1"
+          Padding="16" />
+  </Grid>
+</Page>
