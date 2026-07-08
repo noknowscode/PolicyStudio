@@ -5,6 +5,7 @@ namespace PolicyStudio.Presentation;
 public sealed partial class MainPage : Page
 {
     private readonly GraphCanvas? _canvas;
+    private readonly IRuleCatalogService _catalog;
 
     public MainPage()
     {
@@ -25,16 +26,33 @@ public sealed partial class MainPage : Page
             };
         }
 
+        var services = App.Services;
+        _catalog = services?.GetService<IRuleCatalogService>() ?? new RuleCatalogService();
+        var evaluator = services?.GetService<RuleEvaluator>() ?? new RuleEvaluator();
+
+        // DataContext is the generated bindable ViewModel, never the model record.
+        // Pacer is null until step 5 wires the RunAnimator (instant audit for now).
+        DataContext = new RuleGraphViewModel(_catalog, evaluator, Pacer: null);
+
         Loaded += OnLoaded;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // Interim wiring for the static render; step 4 replaces this with the MVUX Graph feed.
+        // The canvas takes the graph straight from the (seeded, singleton) catalog;
+        // the MVUX Graph feed drives the FeedView load/error overlay with the same data.
         if (_canvas is not null && _canvas.Graph is null)
         {
-            var catalog = App.Services?.GetService<IRuleCatalogService>() ?? new RuleCatalogService();
-            _canvas.SetGraph(await catalog.LoadGraph(CancellationToken.None));
+            _canvas.SetGraph(await _catalog.LoadGraph(CancellationToken.None));
+        }
+    }
+
+    private void OnCaseSelectionChanged(object sender, Uno.Toolkit.UI.TabBarSelectionChangedEventArgs e)
+    {
+        // Two-way SelectedItem already wrote the state; this resets the previous run.
+        if (DataContext is RuleGraphViewModel vm && vm.ClearTrail.CanExecute(null))
+        {
+            vm.ClearTrail.Execute(null);
         }
     }
 }

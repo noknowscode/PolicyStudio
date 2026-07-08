@@ -108,24 +108,24 @@ public sealed class RuleEvaluator
         switch (condition.Field)
         {
             case ConditionField.Amount:
-                if (!TryCompare(testCase.Amount, condition.Operator, condition.Operand, out pass))
+                if (!TryCompare(testCase.Amount, condition.Op, condition.Operand, out pass))
                 {
                     return false;
                 }
 
-                detail = Format($"Amount ${testCase.Amount:N0} {Symbol(condition.Operator)} ${condition.Operand:N0} — {PassFail(pass)}");
+                detail = Format($"Amount ${testCase.Amount:N0} {Symbol(condition.Op)} ${condition.Operand:N0} — {PassFail(pass)}");
                 return true;
 
             case ConditionField.RiskScore:
-                if (!TryCompare(testCase.RiskScore, condition.Operator, condition.Operand, out pass))
+                if (!TryCompare(testCase.RiskScore, condition.Op, condition.Operand, out pass))
                 {
                     return false;
                 }
 
-                detail = Format($"Risk score {testCase.RiskScore} {Symbol(condition.Operator)} {condition.Operand:N0} — {PassFail(pass)}");
+                detail = Format($"Risk score {testCase.RiskScore} {Symbol(condition.Op)} {condition.Operand:N0} — {PassFail(pass)}");
                 return true;
 
-            case ConditionField.PolicyActive when condition.Operator == ConditionOperator.IsTrue:
+            case ConditionField.PolicyActive when condition.Op == ConditionOperator.IsTrue:
                 pass = testCase.PolicyActive;
                 detail = pass ? "Policy active — pass" : "Policy expired — fail";
                 return true;

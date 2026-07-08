@@ -1,3 +1,5 @@
+using Uno.Extensions.Reactive;
+
 namespace PolicyStudio.Models;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace PolicyStudio.Models;
 /// <paramref name="Pass"/> is the evaluation result of the target condition
 /// (null when the target is an outcome, or when <see cref="IsError"/>).
 /// </summary>
+[ReactiveBindable(false)]
 public sealed record EvaluationStep(NodeId From, NodeId To, bool? Pass, string Detail)
 {
     /// <summary>True when the target condition could not be evaluated (malformed rule).</summary>

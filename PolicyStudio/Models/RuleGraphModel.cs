@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Immutable;
+using System.Threading;
+using System.Threading.Tasks;
+using PolicyStudio.Services;
+
+namespace PolicyStudio.Presentation;
+
+/// <summary>
+/// MVUX page model. The rule graph is an immutable record document; a test run is a
+/// stream of evaluation steps appended to <see cref="Audit"/>. Camera/animation clocks
+/// are transient render state and stay out of MVUX (plain fields on the canvas).
+/// <para>
+/// <paramref name="Pacer"/> is the plain callback bridge to the canvas RunAnimator:
+/// the evaluator awaits it per step so audit lines land in sync with the visuals.
+/// Null pacer = instant steps (also the reduced-motion path).
+/// </para>
+/// </summary>
+public partial record RuleGraphModel(IRuleCatalogService Catalog, RuleEvaluator Evaluator, StepPacer? Pacer)
+{
+    public const string DefaultHint = "drag to pan · wheel to zoom";
+    public const string EvaluatingHint = "evaluating…";
+    public const string DoneHint = "decision reached · trail exported";
+
+    // Do not name any feed/state 'Model' — the generator reserves it (CS0102).
+    public IFeed<RuleGraph> Graph => Feed.Async(Catalog.LoadGraph);
+
+    public IFeed<ImmutableArray<TestCase>> Cases => Feed.Async(Catalog.LoadCases);
+
+    public IState<TestCase> Selected => State.Async(this, Catalog.DefaultCase);
+
+    public IListState<AuditEntry> Audit => ListState<AuditEntry>.Empty(this);
+
+    public IState<string> Status => State.Value(this, () => DefaultHint);
+
+    /// <summary>
+    /// Generated command (Run button; disabled while in flight via IsExecuting).
+    /// Reads the selected case from state the model already holds — command
+    /// parameters from templates are unreliable.
+    /// </summary>
+    public async ValueTask Run(CancellationToken ct)
+    {
+        var graph = await Graph;
+        var testCase = await Selected;
+        if (graph is null || testCase is null)
+        {
+            return;
+        }
+
+        await Audit.UpdateAsync(list => list.Clear(), ct);
+        await Status.SetAsync(EvaluatingHint, ct);
+
+        try
+        {
+            await foreach (var step in Evaluator.EvaluateAsync(graph, testCase, Pacer, ct))
+            {
+                await Audit.AddAsync(ToEntry(step), ct);
+            }
+
+            await Status.SetAsync(DoneHint, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            await Status.SetAsync(DefaultHint, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// Case switch resets the trail. Invoked from the page on picker selection change
+    /// (the picker itself two-ways into <see cref="Selected"/>); canvas statuses reset view-side.
+    /// </summary>
+    public async ValueTask ClearTrail(CancellationToken ct)
+    {
+        await Audit.UpdateAsync(list => list.Clear(), ct);
+        await Status.SetAsync(DefaultHint, ct);
+    }
+
+    private static AuditEntry ToEntry(EvaluationStep step)
+    {
+        var kind = step.IsError ? AuditKind.Error
+            : step.IsDecision ? AuditKind.Decision
+            : step.Pass == true ? AuditKind.Pass
+            : AuditKind.Fail;
+
+        return new AuditEntry(DateTime.Now.ToString("HH:mm:ss"), step.Detail, kind);
+    }
+}

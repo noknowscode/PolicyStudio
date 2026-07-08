@@ -3,7 +3,13 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:local="using:PolicyStudio.Presentation"
       xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:mvux="using:Uno.Extensions.Reactive.UI"
       Background="{ThemeResource BackgroundBrush}">
+
+  <Page.Resources>
+    <local:AuditKindToGlyphConverter x:Key="KindGlyph" />
+    <local:AuditKindToBrushConverter x:Key="KindBrush" />
+  </Page.Resources>
 
   <Grid>
     <Grid.ColumnDefinitions>
@@ -18,19 +24,168 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- Command bar (populated in step 4) -->
-      <StackPanel Grid.Row="0"
-                  Orientation="Horizontal"
-                  Padding="12,8"
-                  Spacing="12" />
+      <!-- Command bar -->
+      <Grid Grid.Row="0"
+            Padding="12,8"
+            ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
 
-      <!-- GraphCanvas is injected here from code-behind (guarded creation) -->
-      <Border x:Name="CanvasHost"
-              Grid.Row="1" />
+        <!-- Case picker: items must exist before the two-way selection binds -->
+        <mvux:FeedView Grid.Column="0"
+                       Source="{Binding Cases}"
+                       VerticalAlignment="Center">
+          <mvux:FeedView.ValueTemplate>
+            <DataTemplate>
+              <utu:TabBar x:Name="CasePicker"
+                          Style="{StaticResource SegmentedStyle}"
+                          ItemsSource="{Binding Data}"
+                          SelectedItem="{Binding Parent.Selected, Mode=TwoWay}"
+                          SelectionChanged="OnCaseSelectionChanged">
+                <utu:TabBar.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Display}"
+                               Style="{StaticResource LabelLarge}" />
+                  </DataTemplate>
+                </utu:TabBar.ItemTemplate>
+              </utu:TabBar>
+            </DataTemplate>
+          </mvux:FeedView.ValueTemplate>
+        </mvux:FeedView>
+
+        <Button Grid.Column="1"
+                Content="Run"
+                AutomationProperties.AutomationId="RunButton"
+                Style="{StaticResource FilledButtonStyle}"
+                Command="{Binding Run}"
+                VerticalAlignment="Center" />
+
+        <TextBlock Grid.Column="3"
+                   Text="{Binding Status}"
+                   Style="{StaticResource BodySmall}"
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                   VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- GraphCanvas injected from code-behind (guarded creation); FeedView overlays load/error -->
+      <Grid Grid.Row="1">
+        <Border x:Name="CanvasHost" />
+
+        <mvux:FeedView Source="{Binding Graph}">
+          <mvux:FeedView.ValueTemplate>
+            <DataTemplate>
+              <!-- Graph renders on the canvas behind; nothing to overlay -->
+              <Border IsHitTestVisible="False" />
+            </DataTemplate>
+          </mvux:FeedView.ValueTemplate>
+          <mvux:FeedView.ProgressTemplate>
+            <DataTemplate>
+              <ProgressRing IsActive="True"
+                            Width="48"
+                            Height="48"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+            </DataTemplate>
+          </mvux:FeedView.ProgressTemplate>
+          <mvux:FeedView.ErrorTemplate>
+            <DataTemplate>
+              <StackPanel HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Spacing="12">
+                <TextBlock Text="Couldn't load the rule graph."
+                           Style="{StaticResource BodyMedium}"
+                           HorizontalAlignment="Center" />
+                <Button Content="Retry"
+                        Style="{StaticResource OutlinedButtonStyle}"
+                        Command="{Binding Refresh}"
+                        HorizontalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </mvux:FeedView.ErrorTemplate>
+        </mvux:FeedView>
+      </Grid>
     </Grid>
 
-    <!-- Audit panel (populated in step 4) -->
-    <Grid Grid.Column="1"
-          Padding="16" />
+    <!-- Audit panel: the accessible mirror of the canvas -->
+    <Border Grid.Column="1"
+            BorderThickness="1,0,0,0"
+            BorderBrush="{ThemeResource OutlineVariantBrush}">
+      <Grid Padding="16"
+            RowSpacing="10">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Audit trail"
+                   Style="{StaticResource TitleMedium}" />
+
+        <TextBlock Grid.Row="1"
+                   Text="{Binding Selected.Display}"
+                   Style="{StaticResource LabelSmall}"
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+
+        <mvux:FeedView Grid.Row="2"
+                       Source="{Binding Audit}">
+          <mvux:FeedView.ValueTemplate>
+            <DataTemplate>
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater ItemsSource="{Binding Data}">
+                  <ItemsRepeater.Layout>
+                    <StackLayout Spacing="10" />
+                  </ItemsRepeater.Layout>
+                  <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                      <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="16" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Kind, Converter={StaticResource KindGlyph}}"
+                                   Foreground="{Binding Kind, Converter={StaticResource KindBrush}}"
+                                   Style="{StaticResource BodyMedium}" />
+                        <StackPanel Grid.Column="1"
+                                    Spacing="2">
+                          <TextBlock Text="{Binding Detail}"
+                                     Style="{StaticResource BodyMedium}"
+                                     TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Time}"
+                                     Style="{StaticResource LabelSmall}"
+                                     Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+              </ScrollViewer>
+            </DataTemplate>
+          </mvux:FeedView.ValueTemplate>
+          <mvux:FeedView.NoneTemplate>
+            <DataTemplate>
+              <StackPanel HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Spacing="8">
+                <TextBlock Text="&#x25CE;"
+                           HorizontalAlignment="Center"
+                           Style="{StaticResource TitleLarge}"
+                           Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <TextBlock Text="Run a test case to see the evaluation trail."
+                           Style="{StaticResource BodyMedium}"
+                           Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </mvux:FeedView.NoneTemplate>
+        </mvux:FeedView>
+      </Grid>
+    </Border>
   </Grid>
 </Page>

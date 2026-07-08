@@ -19,7 +19,12 @@
     test host, same source of truth.
   -->
   <ItemGroup>
-    <Compile Include="..\PolicyStudio\Models\*.cs" LinkBase="Linked\Models" />
+    <Compile Include="..\PolicyStudio\Models\RuleNode.cs" Link="Linked\Models\RuleNode.cs" />
+    <Compile Include="..\PolicyStudio\Models\RuleEdge.cs" Link="Linked\Models\RuleEdge.cs" />
+    <Compile Include="..\PolicyStudio\Models\RuleGraph.cs" Link="Linked\Models\RuleGraph.cs" />
+    <Compile Include="..\PolicyStudio\Models\TestCase.cs" Link="Linked\Models\TestCase.cs" />
+    <Compile Include="..\PolicyStudio\Models\EvaluationStep.cs" Link="Linked\Models\EvaluationStep.cs" />
+    <Compile Include="..\PolicyStudio\Models\AuditEntry.cs" Link="Linked\Models\AuditEntry.cs" />
     <Compile Include="..\PolicyStudio\Services\RuleEvaluator.cs" Link="Linked\Services\RuleEvaluator.cs" />
     <Compile Include="..\PolicyStudio\Services\IRuleCatalogService.cs" Link="Linked\Services\IRuleCatalogService.cs" />
     <Compile Include="..\PolicyStudio\Services\RuleCatalogService.cs" Link="Linked\Services\RuleCatalogService.cs" />

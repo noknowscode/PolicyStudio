@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
 using System.Linq;
+using Uno.Extensions.Reactive;
 
 namespace PolicyStudio.Models;
 
 /// <summary>Immutable rule DAG. The whole document is a record — MVUX-friendly.</summary>
+[ReactiveBindable(false)]
 public sealed record RuleGraph(ImmutableArray<RuleNode> Nodes, ImmutableArray<RuleEdge> Edges)
 {
     public RuleNode StartNode => Nodes.First(n => n.Kind == NodeKind.Start);
