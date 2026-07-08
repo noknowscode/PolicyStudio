@@ -22,7 +22,35 @@
         <ResourceDictionary Source="ms-appx:///Styles/CanvasColors.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <!-- Add resources here -->
+      <!-- "Precision Instrument" type scale (Segoe UI Variable — native).
+           Strong weight + tracking hierarchy IS the identity. -->
+
+      <!-- App title: 20 / 700 / -0.01em tracking, ink. -->
+      <Style x:Key="AppTitleText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="CharacterSpacing" Value="-10" />
+        <Setter Property="Foreground" Value="{ThemeResource OnBackgroundBrush}" />
+      </Style>
+
+      <!-- Section micro-label (UPPERCASE): 11 / SemiBold / +0.09em tracking, muted.
+           The signature device — AUDIT TRAIL and any panel/section header. -->
+      <Style x:Key="SectionMicroLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="90" />
+        <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+      </Style>
+
+      <!-- Caption / status: 12, muted. Numeric spans use Cascadia Mono locally. -->
+      <Style x:Key="StatusCaption" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+      </Style>
 
     </ResourceDictionary>
   </Application.Resources>
